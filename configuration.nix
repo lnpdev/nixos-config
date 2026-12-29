@@ -4,6 +4,55 @@
 
 { config, pkgs, ... }:
 
+let
+  # Phoenix plays videos and GIFs through GStreamer
+  gstPackages = with pkgs.gst_all_1; [
+    gstreamer
+    gst-plugins-base
+    gst-plugins-good
+    gst-plugins-bad
+    gst-libav # H.264 and AAC
+  ];
+
+  # The nixpkgs build of Discord always starts Electron and has its updater
+  # disabled, which also hides the switch to Phoenix. This keeps its icon and
+  # desktop entry, but starts the Phoenix client installed in ~/.config/discord.
+  # Falls back to Electron when Phoenix is missing.
+  discordLauncher = pkgs.writeShellScript "discord-launcher" ''
+    root="$HOME/.config/discord"
+
+    # Version selected by Discord's own updater
+    version=$(sed -n 's/^next = "\(.*\)"$/\1/p' "$root/install-state/phoenix.toml" 2>/dev/null)
+    phoenix="$root/phoenix-$version/bin/discord-phoenix"
+
+    # Otherwise, the most recent version on disk
+    if [ ! -x "$phoenix" ]; then
+      phoenix=$(ls -d "$root"/phoenix-*/bin/discord-phoenix 2>/dev/null | sort -V | tail -n 1)
+    fi
+
+    # The desktop entry passes "--url --" even when there is no link to open
+    if [ "$*" = "--url --" ]; then
+      set --
+    fi
+
+    if [ -x "$phoenix" ]; then
+      # GStreamer has no default plugin folder on NixOS
+      export GST_PLUGIN_SYSTEM_PATH_1_0="${pkgs.lib.makeSearchPathOutput "out" "lib/gstreamer-1.0" gstPackages}"
+      exec "$phoenix" "$@"
+    fi
+    exec ${pkgs.discord}/bin/Discord "$@"
+  '';
+
+  discordPhoenix = pkgs.symlinkJoin {
+    name = "discord-phoenix";
+    paths = [ pkgs.discord ];
+    postBuild = ''
+      rm -f $out/bin/discord $out/bin/Discord
+      ln -s ${discordLauncher} $out/bin/discord
+      ln -s ${discordLauncher} $out/bin/Discord
+    '';
+  };
+in
 {
   imports =
     [ # Include the results of the hardware scan.
@@ -49,7 +98,14 @@
     wayland
     wayland-protocols
     libnotify
-  ];
+    gtk3
+    glib
+    # Loaded at runtime by Discord Phoenix
+    libpulseaudio # Its media engine does not start without it
+    pipewire # Screen sharing
+    libva # Hardware video decoding
+    vulkan-loader
+  ] ++ gstPackages;
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
@@ -161,7 +217,7 @@
     go
     emacs
     brave-origin
-    discord
+    discordPhoenix # Defined at the top of this file
     spotify
     pkg-config
     clang
