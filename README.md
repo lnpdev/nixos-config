@@ -8,4 +8,4 @@ I just use one `configuration.nix` file and I rebuild with `sudo nixos-rebuild s
 
 ## For you
 
-If you want to use this configuration be aware and change everything you have to change like the locals, the hostname...
+If you want to use this configuration be aware and change everything you have to change like the locals, the hostname... Btw the tools/wm/... that are used in this configuration have maybe their dotfiles accessible on my repo [lnpdev/dotfiles](https://github.com/lnpdev/dotfiles)
