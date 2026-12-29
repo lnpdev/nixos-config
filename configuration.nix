@@ -5,38 +5,29 @@
 { config, pkgs, ... }:
 
 let
-  # Phoenix plays videos and GIFs through GStreamer
   gstPackages = with pkgs.gst_all_1; [
     gstreamer
     gst-plugins-base
     gst-plugins-good
     gst-plugins-bad
-    gst-libav # H.264 and AAC
+    gst-libav
   ];
 
-  # The nixpkgs build of Discord always starts Electron and has its updater
-  # disabled, which also hides the switch to Phoenix. This keeps its icon and
-  # desktop entry, but starts the Phoenix client installed in ~/.config/discord.
-  # Falls back to Electron when Phoenix is missing.
   discordLauncher = pkgs.writeShellScript "discord-launcher" ''
     root="$HOME/.config/discord"
 
-    # Version selected by Discord's own updater
     version=$(sed -n 's/^next = "\(.*\)"$/\1/p' "$root/install-state/phoenix.toml" 2>/dev/null)
     phoenix="$root/phoenix-$version/bin/discord-phoenix"
 
-    # Otherwise, the most recent version on disk
     if [ ! -x "$phoenix" ]; then
       phoenix=$(ls -d "$root"/phoenix-*/bin/discord-phoenix 2>/dev/null | sort -V | tail -n 1)
     fi
 
-    # The desktop entry passes "--url --" even when there is no link to open
     if [ "$*" = "--url --" ]; then
       set --
     fi
 
     if [ -x "$phoenix" ]; then
-      # GStreamer has no default plugin folder on NixOS
       export GST_PLUGIN_SYSTEM_PATH_1_0="${pkgs.lib.makeSearchPathOutput "out" "lib/gstreamer-1.0" gstPackages}"
       exec "$phoenix" "$@"
     fi
@@ -100,10 +91,9 @@ in
     libnotify
     gtk3
     glib
-    # Loaded at runtime by Discord Phoenix
-    libpulseaudio # Its media engine does not start without it
-    pipewire # Screen sharing
-    libva # Hardware video decoding
+    libpulseaudio
+    pipewire
+    libva
     vulkan-loader
   ] ++ gstPackages;
   # Configure network proxy if necessary
@@ -137,19 +127,21 @@ in
   services.xserver.enable = true;
   services.xserver.displayManager.lightdm.enable = true;
 
-  programs.hyprland.enable = true;
-  services.displayManager.defaultSession = "hyprland"; # Wayland
+  programs.sway = {
+    enable = true;
+    package = pkgs.swayfx;
+  };
+  services.displayManager.defaultSession = "sway";
 
-  # Lets hyprlock check the password on unlock
+  programs.hyprland.enable = true;
+
   security.pam.services.hyprlock = { };
 
-  # Previously enabled by Plasma
-  services.upower.enable = true; # Battery info in quickshell
+  services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
-  services.udisks2.enable = true; # Mount drives from dolphin
-  fonts.packages = [ pkgs.noto-fonts ]; # Used by hyprlock
+  services.udisks2.enable = true;
+  fonts.packages = [ pkgs.noto-fonts ];
 
-  # Stores browser keys and passwords, unlocked at login
   services.gnome.gnome-keyring.enable = true;
 
   # Configure keymap in X11
@@ -217,11 +209,14 @@ in
     go
     emacs
     brave-origin
-    discordPhoenix # Defined at the top of this file
+    discordPhoenix
     spotify
     pkg-config
     clang
     zed-editor
+    jetbrains.webstorm
+    jetbrains.rust-rover
+    jetbrains.goland
     pipewire
     libpulseaudio
     libcamera
@@ -229,6 +224,7 @@ in
     i3status
     wl-clipboard
     grim
+    slurp
     swaynotificationcenter
     gnumake
     nodejs
@@ -238,8 +234,8 @@ in
     awww
     quickshell
     kdePackages.dolphin
-    brightnessctl # Brightness keys
-    pulseaudio # Only for pactl (volume keys), pipewire stays the sound server
+    brightnessctl
+    pulseaudio
     playerctl
     hyprshot
   ];
