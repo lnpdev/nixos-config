@@ -167,6 +167,8 @@
     libcamera
     rofi
     i3status
+    wl-clipboard
+    grim
   ];
 
   # Some programs need SUID wrappers, can be configured further or are
