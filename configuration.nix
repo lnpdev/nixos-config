@@ -48,6 +48,7 @@
     freetype
     wayland
     wayland-protocols
+    libnotify
   ];
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
@@ -155,7 +156,7 @@
     starship
     go
     emacs
-    chromium
+    brave-origin
     discord
     spotify
     pkg-config
@@ -169,8 +170,16 @@
     i3status
     wl-clipboard
     grim
+    swaynotificationcenter
+    gnumake
   ];
 
+  programs.zsh.enable = true;
+  
+  programs.zoxide = {
+    enable = true;
+    enableZshIntegration = true;
+  };
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
   # programs.mtr.enable = true;
