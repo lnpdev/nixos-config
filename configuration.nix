@@ -78,19 +78,23 @@
   # Enable the X11 windowing system.
   # You can disable this if you're only using the Wayland session.
   # services.xserver.enable = true;
+  services.xserver.enable = true;
+  services.xserver.displayManager.lightdm.enable = true;
 
-  programs.sway = {
-    enable = true;
-    package = pkgs.swayfx;
-    wrapperFeatures.gtk = true;
-  };
+  programs.hyprland.enable = true;
+  services.displayManager.defaultSession = "hyprland"; # Wayland
 
-  services.xserver = {
-    enable = true; 
-    displayManager.lightdm.enable = true;
-  };
+  # Lets hyprlock check the password on unlock
+  security.pam.services.hyprlock = { };
 
-  services.displayManager.defaultSession = "sway";
+  # Previously enabled by Plasma
+  services.upower.enable = true; # Battery info in quickshell
+  services.power-profiles-daemon.enable = true;
+  services.udisks2.enable = true; # Mount drives from dolphin
+  fonts.packages = [ pkgs.noto-fonts ]; # Used by hyprlock
+
+  # Stores browser keys and passwords, unlocked at login
+  services.gnome.gnome-keyring.enable = true;
 
   # Configure keymap in X11
   services.xserver.xkb = {
@@ -162,7 +166,6 @@
     pkg-config
     clang
     zed-editor
-    gnome-keyring
     pipewire
     libpulseaudio
     libcamera
@@ -172,6 +175,17 @@
     grim
     swaynotificationcenter
     gnumake
+    nodejs
+    yarn
+    hyprlock
+    hypridle
+    awww
+    quickshell
+    kdePackages.dolphin
+    brightnessctl # Brightness keys
+    pulseaudio # Only for pactl (volume keys), pipewire stays the sound server
+    playerctl
+    hyprshot
   ];
 
   programs.zsh.enable = true;
